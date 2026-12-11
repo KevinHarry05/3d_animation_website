@@ -1,0 +1,42 @@
+# Netlify Configuration for Jayasuriya's Portfolio
+
+[build]
+  # Directory to deploy (all files in root)
+  publish = "."
+  
+  # No build command needed - static site
+  command = ""
+
+[[redirects]]
+  # Redirect trailing slashes
+  from = "/*/"
+  to = "/:splat"
+  status = 301
+
+[[redirects]]
+  # 404 handling
+  from = "/*"
+  to = "/higher_studies_odyssey_3d_experience.html"
+  status = 200
+
+[context.production]
+  environment = { NETLIFY_SKIP_CACHE = "false" }
+
+[[headers]]
+  for = "/frames/**"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+    
+[[headers]]
+  for = "*.webp"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+    
+[[headers]]
+  for = "*.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "SAMEORIGIN"
+    X-XSS-Protection = "1; mode=block"
+    Referrer-Policy = "strict-origin-when-cross-origin"

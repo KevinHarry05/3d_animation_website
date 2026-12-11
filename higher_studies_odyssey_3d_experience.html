@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JAYASURIYA | Journey to Germany</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- GSAP & ScrollTrigger -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #080d16;
+      --paper: #f4f0e7;
+      --muted: #c4cbd4;
+      --gold: #e8b866;
+      --gold-soft: rgba(232, 184, 102, 0.2);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--ink);
+      color: var(--paper);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow-x: hidden;
+    }
+    html { scroll-behavior: smooth; scroll-padding-top: 84px; }
+
+    #stage-container { position: fixed; inset: 0; width: 100vw; height: 100vh; overflow: hidden; z-index: 1; background: var(--ink); }
+    #video-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 2; }
+    #video-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 3; }
+    #video-poster[hidden] { display: none; }
+
+    header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 22px clamp(20px, 5vw, 72px);
+      background: linear-gradient(to bottom, rgba(8, 13, 22, 0.88), rgba(8, 13, 22, 0));
+    }
+    .header-title { color: var(--paper); font-size: 13px; font-weight: 700; letter-spacing: 0.18em; }
+    .header-note { color: #e9e3d8; font-size: 10px; font-weight: 600; letter-spacing: 0.19em; text-align: right; text-transform: uppercase; }
+    .header-note span { color: var(--gold); }
+    .chapter-nav { display: flex; align-items: center; gap: 18px; }
+    .chapter-nav a { color: rgba(244, 240, 231, 0.68); font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 0.08em; text-decoration: none; transition: color 180ms ease; }
+    .chapter-nav a:hover, .chapter-nav a:focus-visible { color: var(--gold); }
+
+    main { position: relative; z-index: 20; width: 100%; }
+    section { min-height: 120vh; display: flex; align-items: center; padding: 28px clamp(20px, 5vw, 72px) 152px; }
+    .card {
+      position: relative;
+      width: min(100%, 560px);
+      padding: clamp(28px, 4vw, 48px);
+      overflow: hidden;
+      border: 1px solid rgba(244, 240, 231, 0.2);
+      border-radius: 22px;
+      background:
+        linear-gradient(135deg, rgba(18, 27, 40, 0.94), rgba(8, 13, 22, 0.86)),
+        rgba(8, 13, 22, 0.92);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.34), inset 0 1px rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(18px);
+      opacity: 0;
+    }
+    .card[data-chapter]::after {
+      position: absolute;
+      top: 22px;
+      right: 28px;
+      color: rgba(232, 184, 102, 0.35);
+      content: attr(data-chapter);
+      font-family: 'DM Serif Display', Georgia, serif;
+      font-size: 38px;
+      line-height: 1;
+      pointer-events: none;
+    }
+    .card::before {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 92px;
+      height: 2px;
+      background: linear-gradient(to right, var(--gold), rgba(232, 184, 102, 0));
+      content: '';
+    }
+    .card h2 {
+      margin: 14px 0 16px;
+      color: var(--paper);
+      font-family: 'DM Serif Display', Georgia, serif;
+      font-size: clamp(34px, 4vw, 48px);
+      font-weight: 400;
+      line-height: 1.04;
+      letter-spacing: -0.025em;
+    }
+    .card p { max-width: 50ch; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.85; }
+    .label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      color: var(--gold);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+    .label::before { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 14px var(--gold); content: ''; }
+
+    section:nth-child(2) .card { margin-left: auto; margin-right: 40px; }
+    section:nth-child(3) .card { margin-left: 40px; }
+    section:nth-child(4) .card { margin-left: auto; margin-right: 40px; }
+
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 28px; padding-top: 20px; border-top: 1px solid rgba(244, 240, 231, 0.14); }
+    .stats > div { min-width: 0; padding: 14px 15px; border: 1px solid rgba(244, 240, 231, 0.11); border-radius: 13px; background: rgba(255, 255, 255, 0.035); }
+    .stat-value { color: var(--gold); font-size: 16px; font-weight: 700; letter-spacing: 0.02em; }
+    .stat-label { margin-top: 6px; color: #aeb8c4; font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 0.09em; line-height: 1.5; text-transform: uppercase; }
+    .progress-bar-top { position: fixed; top: 0; left: 0; z-index: 51; width: 100%; height: 3px; transform: scaleX(0); transform-origin: left center; background: linear-gradient(to right, var(--gold), #f3dfb9); }
+    .principle {
+      margin-top: 22px;
+      padding: 14px 16px;
+      border-left: 2px solid var(--gold);
+      border-radius: 0 12px 12px 0;
+      background: linear-gradient(90deg, var(--gold-soft), rgba(232, 184, 102, 0));
+    }
+    .principle-label { margin-bottom: 5px; color: var(--gold); font-family: 'JetBrains Mono', monospace; font-size: 8px; letter-spacing: 0.14em; text-transform: uppercase; }
+    .principle p { color: var(--paper); font-family: 'DM Serif Display', Georgia, serif; font-size: 19px; line-height: 1.35; }
+    .journey-link { display: inline-flex; align-items: center; gap: 10px; margin-top: 20px; color: var(--paper); font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-decoration: none; text-transform: uppercase; }
+    .journey-link span { color: var(--gold); font-size: 18px; transition: transform 180ms ease; }
+    .journey-link:hover span, .journey-link:focus-visible span { transform: translateX(4px); }
+    .journey-playbook { margin-top: 22px; padding-top: 17px; border-top: 1px solid rgba(244, 240, 231, 0.14); }
+    .journey-playbook h3 { margin: 0 0 12px; color: var(--gold); font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: 600; letter-spacing: 0.13em; text-transform: uppercase; }
+    .journey-playbook ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .journey-playbook li { padding: 10px 8px; border: 1px solid rgba(244, 240, 231, 0.11); border-radius: 10px; color: #d9dee4; font-size: 10px; line-height: 1.45; text-align: center; }
+
+    @media (max-width: 640px) {
+      header { gap: 12px; padding: 18px 20px; }
+      .header-title { font-size: 11px; letter-spacing: 0.12em; }
+      .header-note { max-width: 48%; font-size: 8px; line-height: 1.5; letter-spacing: 0.1em; }
+      .chapter-nav { display: none; }
+      section { min-height: 110vh; padding: 70px 20px 150px; }
+      section .card { width: 100%; margin-left: 0; margin-right: 0; }
+      .card { padding: 28px 24px; border-radius: 18px; backdrop-filter: blur(12px); }
+      .card h2 { font-size: clamp(34px, 9vw, 44px); }
+      .card p { font-size: 13px; }
+      .stats { gap: 9px; margin-top: 22px; }
+      .stats > div { padding: 12px 10px; }
+      .stat-value { font-size: 14px; }
+      .stat-label { font-size: 8px; }
+      .journey-playbook ul { grid-template-columns: 1fr; }
+      .journey-playbook li { text-align: left; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="stage-container">
+  <img id="video-poster" src="frames/scene1/frame_0001.webp" alt="" aria-hidden="true" />
+  <canvas id="video-canvas"></canvas>
+</div>
+
+<div class="progress-bar-top" id="progress-bar"></div>
+
+<header>
+  <div class="header-title">JAYASURIYA // DEUTSCHLAND</div>
+  <nav class="chapter-nav" aria-label="Story chapters">
+    <a href="#section-1" aria-label="Chapter 1: The Foundation">01</a>
+    <a href="#section-2" aria-label="Chapter 2: German Dream">02</a>
+    <a href="#section-3" aria-label="Chapter 3: Excellence in Germany">03</a>
+    <a href="#section-4" aria-label="Chapter 4: Future Begins">04</a>
+  </nav>
+  <div class="header-note"><span>From vision</span> to reality</div>
+</header>
+
+<main id="scroll-track">
+  <section id="section-1">
+    <div class="card" id="card-1" data-chapter="01">
+      <div class="label">Chapter 01 // The Foundation</div>
+      <h2>Building Excellence</h2>
+      <p>Years of dedication and rigorous preparation created the foundation for a transformative academic journey. Every achievement a stepping stone toward Germany.</p>
+      <div class="stats">
+        <div>
+          <div class="stat-value">8+ YEARS</div>
+          <div class="stat-label">Academic Excellence</div>
+        </div>
+        <div>
+          <div class="stat-value">DISTINCTION</div>
+          <div class="stat-label">Academic Honors</div>
+        </div>
+      </div>
+      <div class="principle">
+        <div class="principle-label">The philosophy</div>
+        <p>Excellence is a journey, not a destination.</p>
+      </div>
+      <a class="journey-link" href="#section-2">Continue reading <span aria-hidden="true">&rarr;</span></a>
+    </div>
+  </section>
+
+  <section id="section-2">
+    <div class="card" id="card-2" data-chapter="02">
+      <div class="label">Chapter 02 // The German Dream</div>
+      <h2>Gateway to Excellence</h2>
+      <p>Germany represents the pinnacle of academic rigor and innovation. Pursuing higher studies here combines world-class education with cutting-edge research opportunities and a transformative cultural experience.</p>
+      <div class="stats">
+        <div>
+          <div class="stat-value">RESEARCH</div>
+          <div class="stat-label">World-Class Institutions</div>
+        </div>
+        <div>
+          <div class="stat-value">INNOVATION</div>
+          <div class="stat-label">Global Impact</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="section-3">
+    <div class="card" id="card-3" data-chapter="03">
+      <div class="label">Chapter 03 // Excellence in Germany</div>
+      <h2>Shaping the Future</h2>
+      <p>In Germany's prestigious institutions, Jayasuriya will pursue advanced research, contribute to breakthrough discoveries, and build expertise in cutting-edge fields that matter globally.</p>
+      <div class="stats">
+        <div>
+          <div class="stat-value">RESEARCH</div>
+          <div class="stat-label">Advanced Studies</div>
+        </div>
+        <div>
+          <div class="stat-value">INNOVATION</div>
+          <div class="stat-label">Groundbreaking Work</div>
+        </div>
+      </div>
+      <div class="journey-playbook">
+        <h3>Keys to German excellence</h3>
+        <ul>
+          <li>Academic rigor</li>
+          <li>Innovation focus</li>
+          <li>Global collaboration</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="section-4">
+    <div class="card" id="card-4" data-chapter="04">
+      <div class="label">Chapter 04 // The Future Begins</div>
+      <h2>Ready for Impact</h2>
+      <p>Armed with a German education, global perspective, and advanced expertise, Jayasuriya is prepared to lead transformative work across continents and contribute meaningfully to the world.</p>
+      <div class="stats">
+        <div>
+          <div class="stat-value">MASTERY</div>
+          <div class="stat-label">German Excellence</div>
+        </div>
+        <div>
+          <div class="stat-value">GLOBAL</div>
+          <div class="stat-label">Career Leadership</div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+gsap.registerPlugin(ScrollTrigger);
+
+const canvas = document.getElementById('video-canvas');
+const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
+if (!ctx) throw new Error('Canvas 2D context is unavailable.');
+
+const poster = document.getElementById('video-poster');
+const scenes = [
+  { id: 'scene1', frameCount: 143 },
+  { id: 'scene2', frameCount: 143 }
+];
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const scrollState = { progress: 0 };
+let scrollProgress = 0;
+let scrollDirection = 1;
+let renderFrameRequest = 0;
+let resizeTimer = 0;
+let lastRenderedFrameKey = null;
+let lastRenderedImage = null;
+let frameClock = 0;
+let activeFrameLoads = 0;
+let frameQueue = [];
+const frameCache = new Map();
+const queuedFrames = new Map();
+const failedFrames = new Set();
+const maximumConcurrentLoads = 3;
+const maximumCachedFrames = window.matchMedia('(max-width: 640px)').matches ? 4 : 6;
+const maximumCanvasPixels = 2560 * 1440;
+
+function resizeCanvas() {
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+  const mobile = window.matchMedia('(max-width: 640px)').matches;
+  let scale = Math.min(window.devicePixelRatio || 1, mobile ? 1 : 1.5);
+  const requestedPixels = width * height * scale * scale;
+  if (requestedPixels > maximumCanvasPixels) {
+    scale *= Math.sqrt(maximumCanvasPixels / requestedPixels);
+  }
+
+  const pixelWidth = Math.max(1, Math.round(width * scale));
+  const pixelHeight = Math.max(1, Math.round(height * scale));
+  if (canvas.width === pixelWidth && canvas.height === pixelHeight) return;
+
+  const previousImage = lastRenderedImage;
+  const previousFrameKey = lastRenderedFrameKey;
+  canvas.width = pixelWidth;
+  canvas.height = pixelHeight;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.fillStyle = '#05070d';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  lastRenderedFrameKey = null;
+  if (previousImage) {
+    drawImageCover(previousImage);
+    lastRenderedImage = previousImage;
+    lastRenderedFrameKey = previousFrameKey;
+  }
+  scheduleRender();
+}
+
+resizeCanvas();
+window.addEventListener('resize', () => {
+  window.clearTimeout(resizeTimer);
+  resizeTimer = window.setTimeout(resizeCanvas, 100);
+}, { passive: true });
+
+const progressBar = document.getElementById('progress-bar');
+
+function scheduleRender() {
+  if (document.hidden || renderFrameRequest) return;
+  renderFrameRequest = window.requestAnimationFrame(renderFrame);
+}
+
+function frameKey(scene, index) {
+  return scene.id + ':' + index;
+}
+
+function frameUrl(scene, index) {
+  return 'frames/' + scene.id + '/frame_' + String(index + 1).padStart(4, '0') + '.webp';
+}
+
+function drawImageCover(image) {
+  const imageWidth = image.naturalWidth || image.width;
+  const imageHeight = image.naturalHeight || image.height;
+  if (!imageWidth || !imageHeight) return;
+
+  const canvasAspect = canvas.width / canvas.height;
+  const imageAspect = imageWidth / imageHeight;
+  let sourceX = 0;
+  let sourceY = 0;
+  let sourceWidth = imageWidth;
+  let sourceHeight = imageHeight;
+
+  if (imageAspect > canvasAspect) {
+    sourceWidth = imageHeight * canvasAspect;
+    sourceX = (imageWidth - sourceWidth) / 2;
+  } else {
+    sourceHeight = imageWidth / canvasAspect;
+    sourceY = (imageHeight - sourceHeight) / 2;
+  }
+
+  ctx.drawImage(image, sourceX, sourceY, sourceWidth, sourceHeight, 0, 0, canvas.width, canvas.height);
+}
+
+function trimFrameCache() {
+  let loadedCount = 0;
+  for (const entry of frameCache.values()) {
+    if (entry.status === 'loaded') loadedCount++;
+  }
+
+  while (loadedCount > maximumCachedFrames) {
+    let oldestKey = null;
+    let oldestUse = Infinity;
+    for (const [key, entry] of frameCache) {
+      if (entry.status === 'loaded' && key !== lastRenderedFrameKey && entry.lastUsed < oldestUse) {
+        oldestKey = key;
+        oldestUse = entry.lastUsed;
+      }
+    }
+    if (oldestKey === null) break;
+    frameCache.delete(oldestKey);
+    loadedCount--;
+  }
+}
+
+function pumpFrameQueue() {
+  while (activeFrameLoads < maximumConcurrentLoads && frameQueue.length) {
+    const job = frameQueue.shift();
+    queuedFrames.delete(job.key);
+    if (frameCache.has(job.key) || failedFrames.has(job.key)) continue;
+
+    const image = new Image();
+    image.decoding = 'async';
+    const entry = { image: image, status: 'loading', lastUsed: ++frameClock };
+    frameCache.set(job.key, entry);
+    activeFrameLoads++;
+    let finished = false;
+
+    const finishLoad = (error) => {
+      if (finished) return;
+      finished = true;
+      image.onload = null;
+      image.onerror = null;
+      activeFrameLoads--;
+
+      if (error) {
+        frameCache.delete(job.key);
+        failedFrames.add(job.key);
+        console.error('Failed to load storyboard frame:', job.url, error);
+      } else {
+        entry.status = 'loaded';
+        entry.lastUsed = ++frameClock;
+        trimFrameCache();
+      }
+
+      scheduleRender();
+      pumpFrameQueue();
+    };
+
+    image.onload = () => {
+      if (typeof image.decode !== 'function') {
+        finishLoad(null);
+        return;
+      }
+      image.decode().then(
+        () => finishLoad(null),
+        (error) => finishLoad(error)
+      );
+    };
+    image.onerror = () => finishLoad(new Error('Image request failed.'));
+    image.src = job.url;
+  }
+}
+
+function prioritizeFrameRequests(scene, index, direction) {
+  const priorities = new Map();
+  const addRequest = (targetScene, targetIndex, priority) => {
+    if (targetIndex < 0 || targetIndex >= targetScene.frameCount) return;
+    const key = frameKey(targetScene, targetIndex);
+    const currentPriority = priorities.get(key);
+    if (currentPriority === undefined || priority > currentPriority) {
+      priorities.set(key, priority);
+    }
+  };
+
+  // HIGHEST PRIORITY: Current frame
+  addRequest(scene, index, 999);
+  
+  // VERY HIGH: Surrounding frames for smooth transitions
+  for (let offset = 1; offset <= 2; offset++) {
+    addRequest(scene, index + direction * offset, 95 - offset * 5);
+    addRequest(scene, index - direction * offset, 85 - offset * 5);
+  }
+  
+  // HIGH: Lookahead in scroll direction
+  for (let offset = 3; offset <= 5; offset++) {
+    addRequest(scene, index + direction * offset, 70 - offset * 3);
+  }
+
+  // MEDIUM: Scene transition points
+  if (scrollProgress >= 0.25 && scrollProgress < 0.5) {
+    addRequest(scenes[1], 0, 72);
+    addRequest(scenes[1], 1, 64);
+    addRequest(scenes[1], 2, 56);
+  }
+
+  // Update existing queue entries or remove them
+  const retainedQueue = [];
+  for (const job of frameQueue) {
+    const priority = priorities.get(job.key);
+    if (priority === undefined) {
+      queuedFrames.delete(job.key);
+    } else {
+      job.priority = priority;
+      retainedQueue.push(job);
+    }
+  }
+  frameQueue = retainedQueue;
+
+  // Add new requests to queue
+  for (const [key, priority] of priorities) {
+    if (frameCache.has(key) || failedFrames.has(key) || queuedFrames.has(key)) continue;
+    const separator = key.indexOf(':');
+    const targetScene = scenes.find((candidate) => candidate.id === key.slice(0, separator));
+    const targetIndex = Number(key.slice(separator + 1));
+    const job = { key: key, url: frameUrl(targetScene, targetIndex), priority: priority };
+    queuedFrames.set(key, job);
+    frameQueue.push(job);
+  }
+
+  frameQueue.sort((a, b) => b.priority - a.priority);
+  pumpFrameQueue();
+}
+
+function currentFrameState() {
+  const scene = scrollProgress < 0.5 ? scenes[0] : scenes[1];
+  const localProgress = scrollProgress < 0.5
+    ? scrollProgress * 2
+    : (scrollProgress - 0.5) * 2;
+  const index = reducedMotion ? 0 : Math.round(localProgress * (scene.frameCount - 1));
+  return { scene: scene, index: index };
+}
+
+function renderFrame() {
+  renderFrameRequest = 0;
+  if (document.hidden) return;
+
+  const target = currentFrameState();
+  const key = frameKey(target.scene, target.index);
+  const entry = frameCache.get(key);
+  
+  // PRIMARY: Use target frame if loaded
+  if (entry && entry.status === 'loaded') {
+    entry.lastUsed = ++frameClock;
+    if (lastRenderedFrameKey === key) return;
+    drawImageCover(entry.image);
+    lastRenderedFrameKey = key;
+    lastRenderedImage = entry.image;
+    poster.hidden = true;
+    trimFrameCache();
+    return;
+  }
+
+  // FALLBACK: Use last rendered frame or poster to avoid black frames
+  if (lastRenderedImage && entry && entry.status === 'loading') {
+    // Frame is loading, show previous frame (no visible skip)
+    if (lastRenderedFrameKey !== key) {
+      drawImageCover(lastRenderedImage);
+      lastRenderedFrameKey = key;
+      poster.hidden = true;
+    }
+    return;
+  }
+
+  // FALLBACK: Show poster if nothing else available
+  if (!lastRenderedImage) {
+    poster.hidden = false;
+    return;
+  }
+
+  // FINAL FALLBACK: Keep showing last rendered
+  if (lastRenderedFrameKey !== key) {
+    drawImageCover(lastRenderedImage);
+    lastRenderedFrameKey = key;
+    poster.hidden = true;
+  }
+}
+
+function updateScrollUI() {
+  const nextProgress = gsap.utils.clamp(0, 1, scrollState.progress);
+  if (nextProgress !== scrollProgress) {
+    scrollDirection = nextProgress > scrollProgress ? 1 : -1;
+  }
+  scrollProgress = nextProgress;
+  progressBar.style.transform = 'scaleX(' + scrollProgress + ')';
+
+  const target = currentFrameState();
+  prioritizeFrameRequests(target.scene, target.index, scrollDirection);
+  scheduleRender();
+}
+
+prioritizeFrameRequests(scenes[0], 0, 1);
+
+// AGGRESSIVE PRELOAD: Load first 12 frames immediately to ensure smooth start
+for (let i = 0; i < Math.min(12, scenes[0].frameCount); i++) {
+  const key = frameKey(scenes[0], i);
+  if (frameCache.has(key) || failedFrames.has(key) || queuedFrames.has(key)) continue;
+  const job = { key: key, url: frameUrl(scenes[0], i), priority: 1000 - i * 10 };
+  queuedFrames.set(key, job);
+  frameQueue.unshift(job);
+}
+pumpFrameQueue();
+
+const storyTimeline = gsap.timeline({
+  scrollTrigger: {
+    trigger: '#scroll-track',
+    start: 'top top',
+    end: 'bottom bottom',
+    scrub: reducedMotion ? true : 0.45
+  }
+});
+storyTimeline.to(scrollState, {
+  progress: 1,
+  duration: 4,
+  ease: 'none',
+  onUpdate: updateScrollUI
+}, 0);
+
+gsap.fromTo(document.getElementById('card-1'), {
+  opacity: 0,
+  y: reducedMotion ? 0 : 24
+}, {
+  opacity: 1,
+  y: 0,
+  duration: reducedMotion ? 0 : 0.75,
+  ease: 'power3.out'
+});
+
+[2, 3, 4].forEach((num) => {
+  const card = document.getElementById('card-' + num);
+  storyTimeline.fromTo(card, {
+    opacity: 0,
+    y: reducedMotion ? 0 : 36
+  }, {
+    opacity: 1,
+    y: 0,
+    duration: 0.5,
+    ease: 'power3.out'
+  }, num - 1);
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (renderFrameRequest) window.cancelAnimationFrame(renderFrameRequest);
+    renderFrameRequest = 0;
+    return;
+  }
+
+  ScrollTrigger.update();
+  scheduleRender();
+});
+
+updateScrollUI();
+document.fonts.ready.then(() => ScrollTrigger.refresh());
+</script>
+
+</body>
+</html>
