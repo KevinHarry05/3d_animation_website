@@ -1,14 +1,5 @@
+
 {
-  "buildCommand": "",
-  "outputDirectory": ".",
-  "installCommand": "",
-  "public": true,
-  "env": {},
-  "git": {
-    "deploymentEnabled": {
-      "main": true
-    }
-  },
   "rewrites": [
     {
       "source": "/",
